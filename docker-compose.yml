@@ -1,14 +1,15 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: jock_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5433:5432"
+      POSTGRES_DB: ${POSTGRES_DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -19,13 +20,14 @@ services:
     ports:
       - "8080:8080" 
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/jock_db
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
-      APP_JWT_SECRET: "lPzL9hO9bw5TXcH9ZB3YAY5FH57CJ3SGqPmk0/hVTPZ9P4BSZLE/gGF5jZhVFtyz"
-      TELEGRAM_BOT_TOKEN: "8677667405:AAH8HfHURQGPbgGsGtP319u9dJerrlNPO38"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_JWT_SECRET: ${JWT_TOKEN}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - app-network
 
